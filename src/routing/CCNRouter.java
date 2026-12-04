@@ -45,6 +45,31 @@ public class CCNRouter extends ActiveRouter {
     public static final String INTEREST_SIZE_S = "interestSize";
     public static final String CONTENT_SIZE_S = "contentSize";
 
+        // ENERGY COST SETTINGS
+    public static final String INTEREST_ENERGY_COST_S = "interestEnergyCost";
+    public static final String DATA_ENERGY_COST_S = "dataEnergyCost";
+
+    public static final String OPP_CACHE_LOOKUP_ENERGY_COST_S =
+            "oppCacheLookupEnergyCost";
+    public static final String OPP_CACHE_WRITE_ENERGY_COST_S =
+            "oppCacheWriteEnergyCost";
+
+    public static final String STATIC_CACHE_LOOKUP_ENERGY_COST_S =
+            "staticCacheLookupEnergyCost";
+    public static final String STATIC_CACHE_WRITE_ENERGY_COST_S =
+            "staticCacheWriteEnergyCost";
+    public static final String STATIC_CACHE_INIT_WRITE_ENERGY_COST_S =
+            "staticCacheInitWriteEnergyCost";
+
+    public static final String PIT_LOOKUP_ENERGY_COST_S =
+            "pitLookupEnergyCost";
+    public static final String PIT_INSERT_ENERGY_COST_S =
+            "pitInsertEnergyCost";
+    public static final String PIT_UPDATE_ENERGY_COST_S =
+            "pitUpdateEnergyCost";
+    public static final String PIT_REMOVE_ENERGY_COST_S =
+            "pitRemoveEnergyCost";
+
     public static final String STATIC_CACHE_CAPACITY_S = "staticCacheCapacity";
     public static final String STATIC_CACHE_RANGE_S = "staticCacheRange";
     public static final String STATIC_CACHE_SEED_S = "seedStaticCache";
@@ -89,6 +114,40 @@ public class CCNRouter extends ActiveRouter {
     private int staticCacheRangeMax;
     private int staticCacheSeed;
     private int randomSeed;
+
+        // ENERGY COST VALUES
+    private double interestEnergyCost;
+    private double dataEnergyCost;
+
+    private double oppCacheLookupEnergyCost;
+    private double oppCacheWriteEnergyCost;
+
+    private double staticCacheLookupEnergyCost;
+    private double staticCacheWriteEnergyCost;
+    private double staticCacheInitWriteEnergyCost;
+
+    private double pitLookupEnergyCost;
+    private double pitInsertEnergyCost;
+    private double pitUpdateEnergyCost;
+    private double pitRemoveEnergyCost;
+
+    // ENERGY OPERATION COUNTERS
+    private long interestOperationCount;
+    private long dataOperationCount;
+
+    private long oppCacheLookupCount;
+    private long oppCacheWriteCount;
+
+    private long staticCacheLookupCount;
+    private long staticCacheWriteCount;
+    private long staticCacheInitWriteCount;
+
+    private long pitLookupCount;
+    private long pitInsertCount;
+    private long pitUpdateCount;
+    private long pitRemoveCount;
+
+    private double ccnProcessingEnergy;
 
     // PROPHET
     private int secondsInTimeUnit;
@@ -157,6 +216,33 @@ public class CCNRouter extends ActiveRouter {
         randomSeed = getIntAny(settings, ccn,
                 new String[] { RANDOM_SEED_S }, 0);
 
+                // ENERGY COST SETTINGS
+        interestEnergyCost = getDoubleAny(settings, ccn,
+                new String[] { INTEREST_ENERGY_COST_S }, 0.0);
+        dataEnergyCost = getDoubleAny(settings, ccn,
+                new String[] { DATA_ENERGY_COST_S }, 0.0);
+
+        oppCacheLookupEnergyCost = getDoubleAny(settings, ccn,
+                new String[] { OPP_CACHE_LOOKUP_ENERGY_COST_S }, 0.0);
+        oppCacheWriteEnergyCost = getDoubleAny(settings, ccn,
+                new String[] { OPP_CACHE_WRITE_ENERGY_COST_S }, 0.0);
+
+        staticCacheLookupEnergyCost = getDoubleAny(settings, ccn,
+                new String[] { STATIC_CACHE_LOOKUP_ENERGY_COST_S }, 0.0);
+        staticCacheWriteEnergyCost = getDoubleAny(settings, ccn,
+                new String[] { STATIC_CACHE_WRITE_ENERGY_COST_S }, 0.0);
+        staticCacheInitWriteEnergyCost = getDoubleAny(settings, ccn,
+                new String[] { STATIC_CACHE_INIT_WRITE_ENERGY_COST_S }, 0.0);
+
+        pitLookupEnergyCost = getDoubleAny(settings, ccn,
+                new String[] { PIT_LOOKUP_ENERGY_COST_S }, 0.0);
+        pitInsertEnergyCost = getDoubleAny(settings, ccn,
+                new String[] { PIT_INSERT_ENERGY_COST_S }, 0.0);
+        pitUpdateEnergyCost = getDoubleAny(settings, ccn,
+                new String[] { PIT_UPDATE_ENERGY_COST_S }, 0.0);
+        pitRemoveEnergyCost = getDoubleAny(settings, ccn,
+                new String[] { PIT_REMOVE_ENERGY_COST_S }, 0.0);        
+
         // PROPHET
         secondsInTimeUnit = getIntAny(settings, ccn,
                 new String[] { SECONDS_IN_UNIT_S }, 30);
@@ -187,6 +273,23 @@ public class CCNRouter extends ActiveRouter {
         staticCacheSeed = prototype.staticCacheSeed;
         randomSeed = prototype.randomSeed;
 
+                // ENERGY COST SETTINGS
+        interestEnergyCost = prototype.interestEnergyCost;
+        dataEnergyCost = prototype.dataEnergyCost;
+
+        oppCacheLookupEnergyCost = prototype.oppCacheLookupEnergyCost;
+        oppCacheWriteEnergyCost = prototype.oppCacheWriteEnergyCost;
+
+        staticCacheLookupEnergyCost = prototype.staticCacheLookupEnergyCost;
+        staticCacheWriteEnergyCost = prototype.staticCacheWriteEnergyCost;
+        staticCacheInitWriteEnergyCost =
+                prototype.staticCacheInitWriteEnergyCost;
+
+        pitLookupEnergyCost = prototype.pitLookupEnergyCost;
+        pitInsertEnergyCost = prototype.pitInsertEnergyCost;
+        pitUpdateEnergyCost = prototype.pitUpdateEnergyCost;
+        pitRemoveEnergyCost = prototype.pitRemoveEnergyCost;
+
         secondsInTimeUnit = prototype.secondsInTimeUnit;
         beta = prototype.beta;
         gamma = prototype.gamma;
@@ -210,6 +313,29 @@ public class CCNRouter extends ActiveRouter {
         // PROPHET
         initPreds();
         lastAgeUpdate = 0.0;
+
+                // ENERGY COUNTERS
+        interestOperationCount = 0;
+        dataOperationCount = 0;
+
+        oppCacheLookupCount = 0;
+        oppCacheWriteCount = 0;
+
+        staticCacheLookupCount = 0;
+        staticCacheWriteCount = 0;
+        staticCacheInitWriteCount = 0;
+
+        pitLookupCount = 0;
+        pitInsertCount = 0;
+        pitUpdateCount = 0;
+        pitRemoveCount = 0;
+
+        ccnProcessingEnergy = 0.0;
+    }
+
+        /** Records CCN processing energy consumption. */
+    private void recordCcnEnergy(double operationCost) {
+        ccnProcessingEnergy += operationCost;
     }
 
     @Override
