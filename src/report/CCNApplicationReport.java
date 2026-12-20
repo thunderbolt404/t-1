@@ -59,9 +59,23 @@ public class CCNApplicationReport extends Report
     private long dropPit;
     private long dropNonce;
 
+    /* Aggregated energy values. */
+    private double totalCcnProcessingEnergy;
+
+    private long staticCacheLookup;
+    private long staticCacheInitWrite;
+
+    private long oppCacheLookup;
+    private long oppCacheWrite;
+
+    private long pitLookup;
+    private long pitInsert;
+    private long pitUpdate;
+    private long pitRemove;
+
     @Override
     public void gotEvent(String event, Object params, Application app,
-                         DTNHost host) {
+            DTNHost host) {
         if ("SentQuery".equals(event)) {
             CCNRequestEvent request = asRequestEvent(params, host, false);
             queryCount++;
@@ -93,7 +107,8 @@ public class CCNApplicationReport extends Report
 
             record.completed = true;
             record.receivedTime = response.getCompletionTime() >= 0.0
-                    ? response.getCompletionTime() : SimClock.getTime();
+                    ? response.getCompletionTime()
+                    : SimClock.getTime();
             record.source = response.getResponseSource();
 
             double latency = record.latency();
@@ -105,12 +120,12 @@ public class CCNApplicationReport extends Report
 
             responseCount++;
             satisfiedRequestIds.add(response.getRequestId());
-         }
+        }
     }
 
     /** Supports both the corrected event object and old String events. */
     private CCNRequestEvent asRequestEvent(Object params, DTNHost host,
-                                           boolean completed) {
+            boolean completed) {
         if (params instanceof CCNRequestEvent) {
             return (CCNRequestEvent) params;
         }
@@ -122,7 +137,7 @@ public class CCNApplicationReport extends Report
         double now = SimClock.getTime();
         return completed
                 ? new CCNRequestEvent(id, content, now, now,
-                CCNRequestEvent.SOURCE_UNKNOWN)
+                        CCNRequestEvent.SOURCE_UNKNOWN)
                 : new CCNRequestEvent(id, content, now);
     }
 
@@ -135,15 +150,26 @@ public class CCNApplicationReport extends Report
 
             CCNRouterStats routerStats = ((CCNRouter) host.getRouter())
                     .getRouterStats();
-            oppoCacheHit +=
-                    routerStats.getOpportunisticCacheHitCount();
-            oppoCacheMiss +=
-                    routerStats.getOpportunisticCacheMissCount();
+            CCNRouter router = (CCNRouter) host.getRouter();
+
+            totalCcnProcessingEnergy += router.getCcnProcessingEnergy();
+
+            staticCacheLookup += router.getStaticCacheLookupCount();
+            staticCacheInitWrite += router.getStaticCacheInitWriteCount();
+
+            oppCacheLookup += router.getOppCacheLookupCount();
+            oppCacheWrite += router.getOppCacheWriteCount();
+
+            pitLookup += router.getPitLookupCount();
+            pitInsert += router.getPitInsertCount();
+            pitUpdate += router.getPitUpdateCount();
+            pitRemove += router.getPitRemoveCount();
+            oppoCacheHit += routerStats.getOpportunisticCacheHitCount();
+            oppoCacheMiss += routerStats.getOpportunisticCacheMissCount();
             staticCacheHit += routerStats.getStaticCacheHitCount();
             staticCacheMiss += routerStats.getStaticCacheMissCount();
             dropPit += routerStats.getPitAggregationCount();
-            dropNonce +=
-                    routerStats.getDuplicateInterestSuppressedCount();
+            dropNonce += routerStats.getDuplicateInterestSuppressedCount();
             dropList += routerStats.getDuplicateDataSuppressedCount();
         }
     }
@@ -153,7 +179,8 @@ public class CCNApplicationReport extends Report
         aggregateRouterStatistics();
 
         double averageInterval = responseLatencyCount == 0
-                ? 0.0 : totalResponseLatency / responseLatencyCount;
+                ? 0.0
+                : totalResponseLatency / responseLatencyCount;
 
         write("CCN-DTN stats for scenario " + getScenarioName()
                 + "\nsim_time: " + format(getSimTime()));
@@ -169,6 +196,19 @@ public class CCNApplicationReport extends Report
         stats.append("\nstatic_cache_hit: ").append(staticCacheHit);
         stats.append("\nstatic_cache_miss: ").append(staticCacheMiss);
         stats.append("\nresponse_count: ").append(responseCount);
+        stats.append("\nccn_processing_energy: ")
+                .append(String.format("%.6f", totalCcnProcessingEnergy));
+
+        stats.append("\nstatic_cache_lookup: ").append(staticCacheLookup);
+        stats.append("\nstatic_cache_init_write: ").append(staticCacheInitWrite);
+
+        stats.append("\noppo_cache_lookup: ").append(oppCacheLookup);
+        stats.append("\noppo_cache_write: ").append(oppCacheWrite);
+
+        stats.append("\npit_lookup: ").append(pitLookup);
+        stats.append("\npit_insert: ").append(pitInsert);
+        stats.append("\npit_update: ").append(pitUpdate);
+        stats.append("\npit_remove: ").append(pitRemove);
         stats.append("\naverage_interval: ")
                 .append(String.format("%.2f", averageInterval));
         write(stats.toString());

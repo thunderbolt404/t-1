@@ -886,6 +886,76 @@ public class CCNRouter extends ActiveRouter {
         return routerStats;
     }
 
+    public double getOppCacheLookupEnergyCost() {
+        return oppCacheLookupEnergyCost;
+    }
+
+    public double getOppCacheWriteEnergyCost() {
+        return oppCacheWriteEnergyCost;
+    }
+
+    public double getStaticCacheLookupEnergyCost() {
+        return staticCacheLookupEnergyCost;
+    }
+
+    public double getStaticCacheInitWriteEnergyCost() {
+        return staticCacheInitWriteEnergyCost;
+    }
+
+    public double getPitLookupEnergyCost() {
+        return pitLookupEnergyCost;
+    }
+
+    public double getPitInsertEnergyCost() {
+        return pitInsertEnergyCost;
+    }
+
+    public double getPitUpdateEnergyCost() {
+        return pitUpdateEnergyCost;
+    }
+
+    public double getPitRemoveEnergyCost() {
+        return pitRemoveEnergyCost;
+    }
+
+    // ENERGY REPORTING
+
+    public double getCcnProcessingEnergy() {
+        return ccnProcessingEnergy;
+    }
+
+    public long getStaticCacheLookupCount() {
+        return staticCacheLookupCount;
+    }
+
+    public long getStaticCacheInitWriteCount() {
+        return staticCacheInitWriteCount;
+    }
+
+    public long getOppCacheLookupCount() {
+        return oppCacheLookupCount;
+    }
+
+    public long getOppCacheWriteCount() {
+        return oppCacheWriteCount;
+    }
+
+    public long getPitLookupCount() {
+        return pitLookupCount;
+    }
+
+    public long getPitInsertCount() {
+        return pitInsertCount;
+    }
+
+    public long getPitUpdateCount() {
+        return pitUpdateCount;
+    }
+
+    public long getPitRemoveCount() {
+        return pitRemoveCount;
+    }
+
     public boolean isStaticCacheEnabled() {
         return staticCacheEnabled;
     }
