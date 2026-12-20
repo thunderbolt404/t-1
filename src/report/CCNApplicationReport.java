@@ -136,7 +136,6 @@ public class CCNApplicationReport extends Report
 
             CCNRouterStats routerStats = ((CCNRouter) host.getRouter())
                     .getRouterStats();
-            CCNRouter router = (CCNRouter) host.getRouter();
 
             oppoCacheHit += routerStats.getOpportunisticCacheHitCount();
             oppoCacheMiss += routerStats.getOpportunisticCacheMissCount();
@@ -171,7 +170,7 @@ public class CCNApplicationReport extends Report
         stats.append("\nstatic_cache_miss: ").append(staticCacheMiss);
         stats.append("\nresponse_count: ").append(responseCount);
 
-        stats.append("\naverage_interval: ")
+        stats.append("\naverage_response_latency ")
                 .append(String.format("%.2f", averageInterval));
         write(stats.toString());
         super.done();
