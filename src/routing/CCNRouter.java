@@ -331,7 +331,7 @@ public class CCNRouter extends ActiveRouter {
 
     /** Records energy consumed by removing expired PIT entries. */
     private void clearExpiredPITEntries() {
-        int removedEntries = clearExpiredPITEntries();
+        int removedEntries = pit.clearExpiredEntries();
 
         if (removedEntries > 0) {
             pitRemoveCount += removedEntries;
