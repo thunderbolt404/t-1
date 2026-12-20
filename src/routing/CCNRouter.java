@@ -24,7 +24,8 @@ import routing.ccnutil.*;
 import static util.Constants.*;
 
 /**
- * CCN-aware router using Epidemic or Spray-and-Wait or Prophet as the DTN carrier.
+ * CCN-aware router using Epidemic or Spray-and-Wait or Prophet as the DTN
+ * carrier.
  *
  * Processing order for Interests:
  * duplicate nonce -> Static Cache -> Opportunistic Cache -> PIT -> DTN.
@@ -45,30 +46,21 @@ public class CCNRouter extends ActiveRouter {
     public static final String INTEREST_SIZE_S = "interestSize";
     public static final String CONTENT_SIZE_S = "contentSize";
 
-        // ENERGY COST SETTINGS
+    // ENERGY COST SETTINGS
     public static final String INTEREST_ENERGY_COST_S = "interestEnergyCost";
     public static final String DATA_ENERGY_COST_S = "dataEnergyCost";
 
-    public static final String OPP_CACHE_LOOKUP_ENERGY_COST_S =
-            "oppCacheLookupEnergyCost";
-    public static final String OPP_CACHE_WRITE_ENERGY_COST_S =
-            "oppCacheWriteEnergyCost";
+    public static final String OPP_CACHE_LOOKUP_ENERGY_COST_S = "oppCacheLookupEnergyCost";
+    public static final String OPP_CACHE_WRITE_ENERGY_COST_S = "oppCacheWriteEnergyCost";
 
-    public static final String STATIC_CACHE_LOOKUP_ENERGY_COST_S =
-            "staticCacheLookupEnergyCost";
-    public static final String STATIC_CACHE_WRITE_ENERGY_COST_S =
-            "staticCacheWriteEnergyCost";
-    public static final String STATIC_CACHE_INIT_WRITE_ENERGY_COST_S =
-            "staticCacheInitWriteEnergyCost";
+    public static final String STATIC_CACHE_LOOKUP_ENERGY_COST_S = "staticCacheLookupEnergyCost";
+    public static final String STATIC_CACHE_WRITE_ENERGY_COST_S = "staticCacheWriteEnergyCost";
+    public static final String STATIC_CACHE_INIT_WRITE_ENERGY_COST_S = "staticCacheInitWriteEnergyCost";
 
-    public static final String PIT_LOOKUP_ENERGY_COST_S =
-            "pitLookupEnergyCost";
-    public static final String PIT_INSERT_ENERGY_COST_S =
-            "pitInsertEnergyCost";
-    public static final String PIT_UPDATE_ENERGY_COST_S =
-            "pitUpdateEnergyCost";
-    public static final String PIT_REMOVE_ENERGY_COST_S =
-            "pitRemoveEnergyCost";
+    public static final String PIT_LOOKUP_ENERGY_COST_S = "pitLookupEnergyCost";
+    public static final String PIT_INSERT_ENERGY_COST_S = "pitInsertEnergyCost";
+    public static final String PIT_UPDATE_ENERGY_COST_S = "pitUpdateEnergyCost";
+    public static final String PIT_REMOVE_ENERGY_COST_S = "pitRemoveEnergyCost";
 
     public static final String STATIC_CACHE_CAPACITY_S = "staticCacheCapacity";
     public static final String STATIC_CACHE_RANGE_S = "staticCacheRange";
@@ -115,7 +107,7 @@ public class CCNRouter extends ActiveRouter {
     private int staticCacheSeed;
     private int randomSeed;
 
-        // ENERGY COST VALUES
+    // ENERGY COST VALUES
     private double interestEnergyCost;
     private double dataEnergyCost;
 
@@ -216,7 +208,7 @@ public class CCNRouter extends ActiveRouter {
         randomSeed = getIntAny(settings, ccn,
                 new String[] { RANDOM_SEED_S }, 0);
 
-                // ENERGY COST SETTINGS
+        // ENERGY COST SETTINGS
         interestEnergyCost = getDoubleAny(settings, ccn,
                 new String[] { INTEREST_ENERGY_COST_S }, 0.0);
         dataEnergyCost = getDoubleAny(settings, ccn,
@@ -241,13 +233,13 @@ public class CCNRouter extends ActiveRouter {
         pitUpdateEnergyCost = getDoubleAny(settings, ccn,
                 new String[] { PIT_UPDATE_ENERGY_COST_S }, 0.0);
         pitRemoveEnergyCost = getDoubleAny(settings, ccn,
-                new String[] { PIT_REMOVE_ENERGY_COST_S }, 0.0);        
+                new String[] { PIT_REMOVE_ENERGY_COST_S }, 0.0);
 
         // PROPHET
         secondsInTimeUnit = getIntAny(settings, ccn,
                 new String[] { SECONDS_IN_UNIT_S }, 30);
         beta = PROPHET_DEFAULT_BETA;
-        gamma =  PROPHET_DEFAULT_GAMMA;
+        gamma = PROPHET_DEFAULT_GAMMA;
 
         initializeState();
     }
@@ -273,7 +265,7 @@ public class CCNRouter extends ActiveRouter {
         staticCacheSeed = prototype.staticCacheSeed;
         randomSeed = prototype.randomSeed;
 
-                // ENERGY COST SETTINGS
+        // ENERGY COST SETTINGS
         interestEnergyCost = prototype.interestEnergyCost;
         dataEnergyCost = prototype.dataEnergyCost;
 
@@ -282,8 +274,7 @@ public class CCNRouter extends ActiveRouter {
 
         staticCacheLookupEnergyCost = prototype.staticCacheLookupEnergyCost;
         staticCacheWriteEnergyCost = prototype.staticCacheWriteEnergyCost;
-        staticCacheInitWriteEnergyCost =
-                prototype.staticCacheInitWriteEnergyCost;
+        staticCacheInitWriteEnergyCost = prototype.staticCacheInitWriteEnergyCost;
 
         pitLookupEnergyCost = prototype.pitLookupEnergyCost;
         pitInsertEnergyCost = prototype.pitInsertEnergyCost;
@@ -314,7 +305,7 @@ public class CCNRouter extends ActiveRouter {
         initPreds();
         lastAgeUpdate = 0.0;
 
-                // ENERGY COUNTERS
+        // ENERGY COUNTERS
         interestOperationCount = 0;
         dataOperationCount = 0;
 
@@ -333,9 +324,19 @@ public class CCNRouter extends ActiveRouter {
         ccnProcessingEnergy = 0.0;
     }
 
-        /** Records CCN processing energy consumption. */
+    /** Records CCN processing energy consumption. */
     private void recordCcnEnergy(double operationCost) {
         ccnProcessingEnergy += operationCost;
+    }
+
+    /** Records energy consumed by removing expired PIT entries. */
+    private void clearExpiredPITEntries() {
+        int removedEntries = clearExpiredPITEntries();
+
+        if (removedEntries > 0) {
+            pitRemoveCount += removedEntries;
+            recordCcnEnergy(pitRemoveEnergyCost * removedEntries);
+        }
     }
 
     @Override
@@ -351,7 +352,7 @@ public class CCNRouter extends ActiveRouter {
         }
 
         routerStats.recordInterestReception();
-        pit.clearExpiredEntries();
+        clearExpiredPITEntries();
 
         /* Nonce/packet duplicate suppression must run before cache and PIT. */
         if (rememberInterestAndCheckDuplicate(interest)) {
@@ -366,6 +367,10 @@ public class CCNRouter extends ActiveRouter {
         DataPacket cached = null;
         if (staticCacheEnabled) {
             cached = staticCache.getData(name);
+
+            staticCacheLookupCount++;
+            recordCcnEnergy(staticCacheLookupEnergyCost);
+
             routerStats.recordStaticCacheLookup(cached != null);
             if (cached != null) {
                 forwardData(cached.forResponse(interest, requester,
@@ -377,6 +382,10 @@ public class CCNRouter extends ActiveRouter {
 
         if (opportunisticCacheEnabled) {
             cached = opportunisticCache.getData(name);
+
+            oppCacheLookupCount++;
+            recordCcnEnergy(oppCacheLookupEnergyCost);
+
             routerStats.recordOpportunisticCacheLookup(cached != null);
             if (cached != null) {
                 forwardData(cached.forResponse(interest, requester,
@@ -388,6 +397,16 @@ public class CCNRouter extends ActiveRouter {
 
         if (pitEnabled) {
             int result = pit.addInterest(interest, pitTimeout);
+            pitLookupCount++;
+            recordCcnEnergy(pitLookupEnergyCost);
+
+            if (result == PIT.CREATED) {
+                pitInsertCount++;
+                recordCcnEnergy(pitInsertEnergyCost);
+            } else if (result == PIT.AGGREGATED) {
+                pitUpdateCount++;
+                recordCcnEnergy(pitUpdateEnergyCost);
+            }
             if (result == PIT.AGGREGATED) {
                 routerStats.recordPitAggregation();
                 suppressCurrentIncomingMessage();
@@ -414,7 +433,7 @@ public class CCNRouter extends ActiveRouter {
         }
 
         routerStats.recordDataReception();
-        pit.clearExpiredEntries();
+        clearExpiredPITEntries();
 
         /* Old code suppressed an already processed message before caching. */
         if (rememberDataAndCheckDuplicate(data)) {
@@ -425,12 +444,22 @@ public class CCNRouter extends ActiveRouter {
 
         if (opportunisticCacheEnabled && data.hasContent()) {
             opportunisticCache.insertData(data);
+
+            if (opportunisticCacheCapacity > 0) {
+                oppCacheWriteCount++;
+                recordCcnEnergy(oppCacheWriteEnergyCost);
+            }
         }
 
-        if (pitEnabled && pit.containsInterest(data.getContentName())) {
-            satisfyPIT(data);
-            suppressCurrentIncomingMessage();
-            return;
+        if (pitEnabled) {
+            pitLookupCount++;
+            recordCcnEnergy(pitLookupEnergyCost);
+
+            if (pit.containsInterest(data.getContentName())) {
+                satisfyPIT(data);
+                suppressCurrentIncomingMessage();
+                return;
+            }
         }
 
         if (data.getDestination() == getHost()) {
@@ -456,7 +485,7 @@ public class CCNRouter extends ActiveRouter {
         }
 
         InterestPacket outgoing = interest.copyForDestination(destination);
-        //query_ad-20-1000-3 - message id
+        // query_ad-20-1000-3 - message id
         Message message = outgoing.toMessage(getHost(), nextMessageId("query_ad"), interestSize);
         return createNewMessage(message);
     }
@@ -475,9 +504,13 @@ public class CCNRouter extends ActiveRouter {
     /** Sends one response for every pending Interest request. */
     public void satisfyPIT(DataPacket data) {
         PITEntry entry = pit.removeInterest(data.getContentName());
+
         if (entry == null) {
             return;
         }
+
+        pitRemoveCount++;
+        recordCcnEnergy(pitRemoveEnergyCost);
 
         ArrayList<InterestPacket> pending = entry.getInterests();
         for (InterestPacket interest : pending) {
@@ -499,11 +532,11 @@ public class CCNRouter extends ActiveRouter {
             throw new IllegalArgumentException("contentName and requestId must not be empty");
         }
 
-//        Content = 42
-//        Source = current consumer
-//        Creation time = current simulation time
-//        Destination = null
-//        Packet ID = unique request ID
+        // Content = 42
+        // Source = current consumer
+        // Creation time = current simulation time
+        // Destination = null
+        // Packet ID = unique request ID
         InterestPacket interest = new InterestPacket(contentName.trim(),
                 getHost(), SimClock.getTime(), null, requestId);
 
@@ -519,6 +552,10 @@ public class CCNRouter extends ActiveRouter {
 
         if (opportunisticCacheEnabled) {
             data = opportunisticCache.getData(contentName);
+
+            oppCacheLookupCount++;
+            recordCcnEnergy(oppCacheLookupEnergyCost);
+
             routerStats.recordOpportunisticCacheLookup(data != null);
             if (data != null) {
                 return data.forResponse(interest, getHost(),
@@ -528,6 +565,16 @@ public class CCNRouter extends ActiveRouter {
 
         if (pitEnabled) {
             int result = pit.addInterest(interest, pitTimeout);
+            pitLookupCount++;
+            recordCcnEnergy(pitLookupEnergyCost);
+
+            if (result == PIT.CREATED) {
+                pitInsertCount++;
+                recordCcnEnergy(pitInsertEnergyCost);
+            } else if (result == PIT.AGGREGATED) {
+                pitUpdateCount++;
+                recordCcnEnergy(pitUpdateEnergyCost);
+            }
             if (result == PIT.AGGREGATED) {
                 routerStats.recordPitAggregation();
                 return null;
@@ -544,7 +591,6 @@ public class CCNRouter extends ActiveRouter {
         return requestContent(contentName,
                 nextMessageId("localRequest"));
     }
-
 
     @Override
     public boolean createNewMessage(Message message) {
@@ -583,7 +629,7 @@ public class CCNRouter extends ActiveRouter {
     @Override
     public void update() {
         super.update();
-        pit.clearExpiredEntries();
+        clearExpiredPITEntries();
 
         if (isTransferring() || !canStartTransfer()) {
             return;
@@ -649,14 +695,15 @@ public class CCNRouter extends ActiveRouter {
             return;
         }
 
-//        if (InterestPacket.isInterest(message)) {
-//            message.updateProperty(COPY_PROPERTY, Integer.valueOf(2));
-//            return;
-//        }
+        // if (InterestPacket.isInterest(message)) {
+        // message.updateProperty(COPY_PROPERTY, Integer.valueOf(2));
+        // return;
+        // }
 
         int copies = ((Integer) raw).intValue();
         int received = binaryMode
-                ? (int) Math.ceil(copies / 2.0) : 1;
+                ? (int) Math.ceil(copies / 2.0)
+                : 1;
         message.updateProperty(COPY_PROPERTY,
                 Integer.valueOf(Math.max(1, received)));
     }
@@ -697,7 +744,7 @@ public class CCNRouter extends ActiveRouter {
     }
 
     /** FIFO bounded state, matching the old 500-entry processed list. */
-    private boolean rememberAndCheckDuplicate( LinkedHashMap<String, Boolean> table, String key) {
+    private boolean rememberAndCheckDuplicate(LinkedHashMap<String, Boolean> table, String key) {
         if (table.containsKey(key)) {
             return true;
         }
@@ -753,7 +800,7 @@ public class CCNRouter extends ActiveRouter {
 
     /** Old random-host seed: seed + 2 * host address. */
     private DTNHost randomHost(DTNHost excludedOne,
-                               DTNHost excludedTwo) {
+            DTNHost excludedTwo) {
         World world = SimScenario.getInstance().getWorld();
         List<DTNHost> hosts = world.getHosts();
         if (hosts == null || hosts.size() <= 1) {
@@ -814,13 +861,10 @@ public class CCNRouter extends ActiveRouter {
                 "Unknown forwardingMode: " + value);
     }
 
-
-
     @Override
     public CCNRouter replicate() {
         return new CCNRouter(this);
     }
-
 
     public PIT getPIT() {
         return pit;
@@ -876,6 +920,7 @@ public class CCNRouter extends ActiveRouter {
     /**
      * Updates delivery predictions for a host.
      * <CODE>P(a,b) = P(a,b)_old + (1 - P(a,b)_old) * P_INIT</CODE>
+     * 
      * @param host The host we just met
      */
     private void updateDeliveryPredFor(DTNHost host) {
@@ -888,14 +933,14 @@ public class CCNRouter extends ActiveRouter {
      * Updates transitive (A->B->C) delivery predictions.
      * <CODE>P(a,c) = P(a,c)_old + (1 - P(a,c)_old) * P(a,b) * P(b,c) * BETA
      * </CODE>
+     * 
      * @param host The B host who we just met
      */
     private void updateTransitivePreds(DTNHost host) {
         CCNRouter otherRouter = (CCNRouter) host.getRouter();
 
         double pForHost = getPredFor(host);
-        Map<DTNHost, Double> otherPreds =
-                otherRouter.getDeliveryPreds();
+        Map<DTNHost, Double> otherPreds = otherRouter.getDeliveryPreds();
 
         for (Map.Entry<DTNHost, Double> entry : otherPreds.entrySet()) {
             if (entry.getKey() == getHost()) {
@@ -905,9 +950,9 @@ public class CCNRouter extends ActiveRouter {
             double pOld = getPredFor(entry.getKey());
             double pNew = pOld
                     + (1.0 - pOld)
-                    * pForHost
-                    * entry.getValue()
-                    * beta;
+                            * pForHost
+                            * entry.getValue()
+                            * beta;
             preds.put(entry.getKey(), pNew);
         }
     }
@@ -915,6 +960,7 @@ public class CCNRouter extends ActiveRouter {
     /**
      * Returns the current prediction (P) value for a host or 0 if entry for
      * the host doesn't exist.
+     * 
      * @param host The host to look the P for
      * @return the current P value
      */
@@ -928,12 +974,12 @@ public class CCNRouter extends ActiveRouter {
      * Ages all entries in the delivery predictions.
      * <CODE>P(a,b) = P(a,b)_old * (GAMMA ^ k)</CODE>, where k is number of
      * time units that have elapsed since the last time the metric was aged.
+     * 
      * @see #SECONDS_IN_UNIT_S
      */
     private void ageDeliveryPreds() {
-        double timeDiff =
-                (SimClock.getTime() - lastAgeUpdate)
-                        / secondsInTimeUnit;
+        double timeDiff = (SimClock.getTime() - lastAgeUpdate)
+                / secondsInTimeUnit;
 
         if (timeDiff <= 0.0) {
             return;
@@ -949,6 +995,7 @@ public class CCNRouter extends ActiveRouter {
 
     /**
      * Returns a map of this router's delivery predictions
+     * 
      * @return a map of this router's delivery predictions
      */
     private Map<DTNHost, Double> getDeliveryPreds() {
@@ -959,11 +1006,11 @@ public class CCNRouter extends ActiveRouter {
     /**
      * Tries to send all other messages to all connected hosts ordered by
      * their delivery probability
+     * 
      * @return The return value of {@link #tryMessagesForConnected(List)}
      */
     private Tuple<Message, Connection> tryOtherMessages() {
-        List<Tuple<Message, Connection>> messages =
-                new ArrayList<Tuple<Message, Connection>>();
+        List<Tuple<Message, Connection>> messages = new ArrayList<Tuple<Message, Connection>>();
 
         Collection<Message> msgCollection = getMessageCollection();
 
@@ -985,8 +1032,7 @@ public class CCNRouter extends ActiveRouter {
                     continue;
                 }
 
-                if (otherRouter.getPredFor(destination)
-                        > getPredFor(destination)) {
+                if (otherRouter.getPredFor(destination) > getPredFor(destination)) {
                     messages.add(
                             new Tuple<Message, Connection>(message, con));
                 }
@@ -1011,22 +1057,16 @@ public class CCNRouter extends ActiveRouter {
 
         @Override
         public int compare(Tuple<Message, Connection> first,
-                           Tuple<Message, Connection> second) {
+                Tuple<Message, Connection> second) {
 
-            DTNHost firstPeer =
-                    first.getValue().getOtherNode(getHost());
-            DTNHost secondPeer =
-                    second.getValue().getOtherNode(getHost());
+            DTNHost firstPeer = first.getValue().getOtherNode(getHost());
+            DTNHost secondPeer = second.getValue().getOtherNode(getHost());
 
-            CCNRouter firstRouter =
-                    (CCNRouter) firstPeer.getRouter();
-            CCNRouter secondRouter =
-                    (CCNRouter) secondPeer.getRouter();
+            CCNRouter firstRouter = (CCNRouter) firstPeer.getRouter();
+            CCNRouter secondRouter = (CCNRouter) secondPeer.getRouter();
 
-            double p1 =
-                    firstRouter.getPredFor(first.getKey().getTo());
-            double p2 =
-                    secondRouter.getPredFor(second.getKey().getTo());
+            double p1 = firstRouter.getPredFor(first.getKey().getTo());
+            double p2 = secondRouter.getPredFor(second.getKey().getTo());
 
             if (p2 - p1 == 0.0) {
                 return compareByQueueMode(
@@ -1038,6 +1078,5 @@ public class CCNRouter extends ActiveRouter {
             }
         }
     }
-
 
 }
