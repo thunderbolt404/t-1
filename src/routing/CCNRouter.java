@@ -543,6 +543,8 @@ public class CCNRouter extends ActiveRouter {
         DataPacket data = null;
         if (staticCacheEnabled) {
             data = staticCache.getData(contentName);
+            staticCacheLookupCount++;
+            recordCcnEnergy(staticCacheLookupEnergyCost);
             routerStats.recordStaticCacheLookup(data != null);
             if (data != null) {
                 return data.forResponse(interest, getHost(),
@@ -792,6 +794,8 @@ public class CCNRouter extends ActiveRouter {
             DataPacket data = new DataPacket(String.valueOf(key),
                     String.valueOf(inserted + 1), getHost());
             if (staticCache.insertDataIfAbsent(data)) {
+                staticCacheInitWriteCount++;
+                recordCcnEnergy(staticCacheInitWriteEnergyCost);
                 inserted++;
             }
         }
