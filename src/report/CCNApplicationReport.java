@@ -59,20 +59,6 @@ public class CCNApplicationReport extends Report
     private long dropPit;
     private long dropNonce;
 
-    /* Aggregated energy values. */
-    private double totalCcnProcessingEnergy;
-
-    private long staticCacheLookup;
-    private long staticCacheInitWrite;
-
-    private long oppCacheLookup;
-    private long oppCacheWrite;
-
-    private long pitLookup;
-    private long pitInsert;
-    private long pitUpdate;
-    private long pitRemove;
-
     @Override
     public void gotEvent(String event, Object params, Application app,
             DTNHost host) {
@@ -152,18 +138,6 @@ public class CCNApplicationReport extends Report
                     .getRouterStats();
             CCNRouter router = (CCNRouter) host.getRouter();
 
-            totalCcnProcessingEnergy += router.getCcnProcessingEnergy();
-
-            staticCacheLookup += router.getStaticCacheLookupCount();
-            staticCacheInitWrite += router.getStaticCacheInitWriteCount();
-
-            oppCacheLookup += router.getOppCacheLookupCount();
-            oppCacheWrite += router.getOppCacheWriteCount();
-
-            pitLookup += router.getPitLookupCount();
-            pitInsert += router.getPitInsertCount();
-            pitUpdate += router.getPitUpdateCount();
-            pitRemove += router.getPitRemoveCount();
             oppoCacheHit += routerStats.getOpportunisticCacheHitCount();
             oppoCacheMiss += routerStats.getOpportunisticCacheMissCount();
             staticCacheHit += routerStats.getStaticCacheHitCount();
@@ -196,19 +170,7 @@ public class CCNApplicationReport extends Report
         stats.append("\nstatic_cache_hit: ").append(staticCacheHit);
         stats.append("\nstatic_cache_miss: ").append(staticCacheMiss);
         stats.append("\nresponse_count: ").append(responseCount);
-        stats.append("\nccn_processing_energy: ")
-                .append(String.format("%.6f", totalCcnProcessingEnergy));
 
-        stats.append("\nstatic_cache_lookup: ").append(staticCacheLookup);
-        stats.append("\nstatic_cache_init_write: ").append(staticCacheInitWrite);
-
-        stats.append("\noppo_cache_lookup: ").append(oppCacheLookup);
-        stats.append("\noppo_cache_write: ").append(oppCacheWrite);
-
-        stats.append("\npit_lookup: ").append(pitLookup);
-        stats.append("\npit_insert: ").append(pitInsert);
-        stats.append("\npit_update: ").append(pitUpdate);
-        stats.append("\npit_remove: ").append(pitRemove);
         stats.append("\naverage_interval: ")
                 .append(String.format("%.2f", averageInterval));
         write(stats.toString());

@@ -259,9 +259,10 @@ Group12.interface2 = highspeedInterface
 
 ## Reports
 
-Report.nrofReports = 2
+Report.nrofReports = 3
 Report.report1 = CCNApplicationReport
 Report.report2 = MessageStatsReport
+Report.report3 = CCNEnergyReport
 Report.warmup = 0
 Report.reportDir = reports/
 
